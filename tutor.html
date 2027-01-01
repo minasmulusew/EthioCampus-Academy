@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="richtext.css">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; padding: 0; background: #0a101d; }
+  body { color: #e2e8f0; font: 15px/1.6 -apple-system, Roboto, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+  #root { padding: 14px 12px 20px; max-width: 760px; margin: 0 auto; overflow-wrap: break-word; }
+
+  .item { margin-bottom: 14px; }
+  .row { display: flex; }
+  .row.usr { justify-content: flex-end; }
+  .bub { border-radius: 16px; padding: 12px 14px; max-width: 100%; box-sizing: border-box; }
+  .bub.b { width: 100%; background: rgba(12,22,40,.95); border: 1px solid rgba(255,255,255,.1); color: #f1f5f9; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .bub.b .body { font-family: var(--wt-content-font-family, "WT Tinos", serif); font-style: var(--wt-content-font-style, italic); font-size: var(--wt-content-size-explanation, 17px); line-height: var(--wt-content-line-explanation, 26px); }
+  .bub.u { max-width: 88%; background: linear-gradient(90deg, #06b6d4, #3b82f6); color: #020617; font-weight: 500; border-bottom-right-radius: 4px; box-shadow: 0 2px 10px rgba(6,182,212,.2); }
+  .bub .body > :first-child { margin-top: 0; }
+  .bub .body > :last-child { margin-bottom: 0; }
+
+  /* Pictures the student attached to a question (admin picture feature, 2026-11-08): small thumbnails above the text */
+  .imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .imgs img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(2,6,23,.25); display: block; }
+
+  /* Tables and wide equations scroll sideways inside their own box instead of breaking words letter by letter (tutor spec patch B) */
+  .bub .body .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .bub .body table.study-table { width: max-content; min-width: 100%; }
+  .bub .body table.study-table th, .bub .body table.study-table td { min-width: 96px; overflow-wrap: normal; word-break: normal; }
+  .bub .body .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+
+  .meta { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; }
+  .bub.b .meta { color: #94a3b8; }
+  .bub.u .meta { color: rgba(2,6,23,.7); }
+  .cpy { background: transparent; border: 0; color: #94a3b8; font: 600 11px/1 -apple-system, Roboto, sans-serif; padding: 4px 6px; border-radius: 6px; }
+  .cpy:active { background: rgba(255,255,255,.1); }
+
+  .sugs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 0 2px; }
+  .sug, .prompt { border: 1px solid rgba(34,211,238,.25); background: rgba(6,182,212,.1); color: #a5f3fc; font: 600 12px/1.3 -apple-system, Roboto, sans-serif; padding: 7px 12px; border-radius: 999px; text-align: left; }
+  .sug:active, .prompt:active { background: rgba(6,182,212,.3); color: #fff; }
+
+  #welcome { text-align: center; padding: 48px 12px 16px; }
+  #welcome h3 { margin: 0; font-size: 18px; color: #fff; letter-spacing: .02em; }
+  #welcome p { margin: 6px auto 0; max-width: 300px; color: #94a3b8; font-size: 12px; line-height: 1.5; }
+  #welcome .prompts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+
+  #think { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 999px; background: rgba(12,22,40,.95); border: 1px solid rgba(34,211,238,.25); color: #e2e8f0; }
+  #think .t { font-size: 12px; font-weight: 600; color: #67e8f9; letter-spacing: .02em; }
+  #think .dots { display: inline-flex; gap: 4px; }
+  #think .dots i { width: 6px; height: 6px; border-radius: 50%; background: #22d3ee; display: block; animation: bn 1s infinite ease-in-out; }
+  #think .dots i:nth-child(1) { animation-delay: -.3s; }
+  #think .dots i:nth-child(2) { animation-delay: -.15s; }
+  @keyframes bn { 0%, 80%, 100% { transform: translateY(0); opacity: .5; } 40% { transform: translateY(-5px); opacity: 1; } }
+
+  /* "jump to latest": a round arrow button, shown only when the reader has scrolled well above the newest message */
+  #jump { position: fixed; right: 14px; bottom: 14px; width: 42px; height: 42px; padding: 0; border-radius: 50%; border: 1px solid rgba(34,211,238,.4); background: rgba(12,22,40,.95); color: #a5f3fc; font: 700 20px/1 -apple-system, Roboto, sans-serif; display: none; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+  #jump:active { background: rgba(6,182,212,.3); color: #fff; }
+
+  /* Custom background picture (owner request 2026-10-16). The app draws assets/backgrounds/tutor_bg.jpg behind this page
+   * and adds the class "bgimg" to <html>; without that class nothing below applies (opaque dark page as before). */
+  html.bgimg, html.bgimg body { background: transparent; }
+  html.bgimg .bub.b { background: rgba(8,16,32,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  html.bgimg #think { background: rgba(8,16,32,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  html.bgimg #welcome p { color: #cbd5e1; }
+  html.bgimg #jump { background: rgba(8,16,32,.85); }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="welcome" style="display:none">
+    <h3>Wisdom Tower AI Tutor</h3>
+    <p>Ask any academic concept, formula, derivation, or Ethiopian exam problem.</p>
+    <div class="prompts">
+      <button class="prompt" data-prompt="Ethiopian university GPA calculation">Ethiopian university GPA calculation</button>
+      <button class="prompt" data-prompt="Derivative power rule step-by-step">Derivative power rule step-by-step</button>
+      <button class="prompt" data-prompt="Newton's Laws with worked examples">Newton's Laws with worked examples</button>
+    </div>
+  </div>
+  <div id="list"></div>
+  <div id="think" style="display:none"><span class="t">Thinking</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+</div>
+<button id="jump" type="button" aria-label="Scroll to the latest message">&#8595;</button>
+<script src="katex/katex.min.js"></script>
+<script src="richtext.js"></script>
+<script>
+/* AI tutor message list (plan step N10). The page cannot reach the network or keep data; the app owns the chats.
+ * App -> page: window.wtTutorSet(json)  json = { sid, busy, thinking, messages:[{id, role, content, timestamp, suggestions}] }
+ * App -> page: window.wtTutorThumbs(messageId, jsonArrayOfDataUrls)  small pictures shown above a user message (admin picture feature)
+ * page -> App: WTBridge.onSend(text) (a suggestion or example prompt was tapped), WTBridge.onCopy(text).
+ * Only the messages that changed are redrawn, so a streaming answer stays smooth.
+ * U2 change 4a: round "jump to latest" arrow button (#jump), no text, shown when the reader is more than 240 px above the end. */
+var els = {}, order = [], msgs = {}, sid = "", cur = null, copiedId = "", copyTimer = 0, thumbsById = {};
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+/* the AI may write math as \( ... \) and \[ ... \]; the shared renderer reads $ ... $ and $$ ... $$.
+ * The AI pads the delimiters with spaces ("\( f(x) = 2x \)"). The renderer's inline $ rule refuses a space right after the opening $
+ * or right before the closing $ (so prices like "$5 and $10" stay text), so the converted text must be trimmed, otherwise the
+ * formula shows as raw "$ f(x) = 2x $". Inline math also cannot contain a line break, so those become a space.
+ * The AI also writes padded dollar math directly ("$ Y(n) $"): the last rule below trims spaces on BOTH sides of such a pair
+ * (never touches $$ ... $$, never touches "$5" style prices because those have no space after the $).
+ * Also strips a leaked ">>> SUGGESTION:" tail (chats saved before the server fix, or any future leak); the chips come from m.suggestions. */
+function aiText(s) {
+  return String(s == null ? "" : s)
+    .replace(/\s*>{2,3}\s*(?:SUGGESTION|Follow-up)\s*:[\s\S]*$/i, "")
+    .replace(/\\\[([\s\S]+?)\\\]/g, function (m, a) { return "$$" + a.trim() + "$$"; })
+    .replace(/\\\(([\s\S]+?)\\\)/g, function (m, a) { return "$" + a.trim().replace(/\s*\n\s*/g, " ") + "$"; })
+    .replace(/(?<![\\$])\$(?!\$)[ \t]+([^$\n]+?)[ \t]+\$(?!\$)/g, function (m, a) { return "$" + a + "$"; });
+}
+function rich(s) {
+  try { return window.WTRich.render(aiText(s)); } catch (e) { return "<p>" + esc(s) + "</p>"; }
+}
+function sigOf(m, showSug) {
+  return m.content.length + "|" + (m.suggestions || []).join("\u0001") + "|" + (showSug ? 1 : 0) + "|" + (copiedId === m.id ? 1 : 0) + "|" + (thumbsById[m.id] ? thumbsById[m.id].length : 0);
+}
+function thumbsHtml(id) {
+  var t = thumbsById[id];
+  if (!t || !t.length) return "";
+  return '<div class="imgs">' + t.map(function (u) { return '<img alt="" src="' + esc(u) + '">'; }).join("") + "</div>";
+}
+function msgHtml(m, showSug) {
+  var bot = m.role === "assistant";
+  var h = '<div class="row ' + (bot ? "bot" : "usr") + '"><div class="bub ' + (bot ? "b" : "u") + '">' + (bot ? "" : thumbsHtml(m.id)) + '<div class="body">' + rich(m.content) +
+    '</div><div class="meta"><span>' + esc(m.timestamp) + "</span>" +
+    (bot ? '<button class="cpy" data-copy="' + esc(m.id) + '">' + (copiedId === m.id ? "Copied" : "Copy") + "</button>" : "") +
+    "</div></div></div>";
+  if (bot && showSug && m.suggestions && m.suggestions.length) {
+    h += '<div class="sugs">' + m.suggestions.slice(0, 3).map(function (s) {
+      return '<button class="sug" data-sug="' + esc(s) + '">\u2726 ' + esc(s) + "</button>";
+    }).join("") + "</div>";
+  }
+  return h;
+}
+
+/* show the jump button only when there are messages and the end is more than 240 px below the visible part
+ * (240 is larger than the 140 px "near the bottom" rule of apply(), so a streaming answer that is being followed never shows it) */
+function updateJump() {
+  var btn = document.getElementById("jump");
+  if (!btn) return;
+  var far = (document.body.scrollHeight - (window.innerHeight + window.scrollY)) > 240;
+  btn.style.display = (far && order.length) ? "flex" : "none";
+}
+
+function apply(s, forceScroll) {
+  var list = document.getElementById("list");
+  var nearBottom = (window.innerHeight + window.scrollY) >= (document.body.scrollHeight - 140);
+  var reset = s.sid !== sid;
+  sid = s.sid;
+  var ms = s.messages || [];
+  document.getElementById("welcome").style.display = ms.length ? "none" : "";
+  var ok = !reset && order.length <= ms.length;
+  for (var k = 0; ok && k < order.length; k++) { if (order[k] !== ms[k].id) ok = false; }
+  if (!ok) { list.innerHTML = ""; els = {}; order = []; msgs = {}; }
+  for (var i = 0; i < ms.length; i++) {
+    var m = ms[i];
+    msgs[m.id] = m;
+    var latestBot = m.role === "assistant" && i === ms.length - 1;
+    var showSug = !(s.busy && latestBot);
+    var sg = sigOf(m, showSug);
+    var el = els[m.id];
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "item";
+      el._sig = "";
+      list.appendChild(el);
+      els[m.id] = el;
+    }
+    if (el._sig !== sg) { el.innerHTML = msgHtml(m, showSug); el._sig = sg; }
+  }
+  order = ms.map(function (m) { return m.id; });
+  document.getElementById("think").style.display = s.thinking ? "inline-flex" : "none";
+  if (reset || forceScroll || nearBottom) window.scrollTo(0, document.body.scrollHeight + 100000);
+  updateJump();
+}
+
+window.wtTutorSet = function (json) {
+  var s;
+  try { s = JSON.parse(json); } catch (e) { return; }
+  cur = s;
+  apply(s, false);
+};
+
+/* Pictures of one user message. The app sends this just before the message itself, so it is stored here and drawn with the message. */
+window.wtTutorThumbs = function (id, json) {
+  try { thumbsById[id] = JSON.parse(json); } catch (e) { return; }
+  if (cur) apply(cur, false);
+};
+
+window.addEventListener("scroll", updateJump, { passive: true });
+
+document.getElementById("jump").addEventListener("click", function () {
+  window.scrollTo(0, document.body.scrollHeight + 100000);
+  updateJump();
+});
+
+document.addEventListener("click", function (e) {
+  var t = e.target && e.target.closest ? e.target.closest("[data-sug],[data-prompt],[data-copy]") : null;
+  if (!t || !window.WTBridge) return;
+  var sug = t.getAttribute("data-sug") || t.getAttribute("data-prompt");
+  if (sug) { if (window.WTBridge.onSend) window.WTBridge.onSend(sug); return; }
+  var id = t.getAttribute("data-copy");
+  if (id && msgs[id] && window.WTBridge.onCopy) {
+    window.WTBridge.onCopy(msgs[id].content);
+    copiedId = id;
+    if (cur) apply(cur, false);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () { copiedId = ""; if (cur) apply(cur, false); }, 2000);
+  }
+});
+</script>
+</body>
+</html>
