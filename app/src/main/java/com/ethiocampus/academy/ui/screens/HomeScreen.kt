@@ -201,4 +201,103 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(16.dp),
+ verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("Practice & Games Studio", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        practiceTools.forEach { tool ->
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenPage(tool.title, tool.targetUrl) },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = CardSurface),
+                                border = BorderStroke(1.dp, TealAccent.copy(alpha = 0.5f))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(tool.icon, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(28.dp))
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column {
+                                            Text(tool.title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                            Text(tool.subtitle, color = TextSecondary, fontSize = 12.sp)
+                                        }
+                                    }
+                                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = TealAccent)
+                                }
+                            }
+                        }
+                    }
+                }
+                2 -> GpaCalculatorScreen()
+                3 -> UniversitiesAndProfileScreen(onOpenWebPage = onOpenPage)
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryCard(item: CategoryItem, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(145.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.5f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.title,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = item.icon,
+                    contentDescription = null,
+                    tint = GoldAccent,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Text(
+                text = item.subtitle,
+                color = TextSecondary,
+                fontSize = 11.sp
+            )
+
+            Button(
+                onClick = onClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = TealAccent.copy(alpha = 0.2f),
+                    contentColor = TealAccent
+                ),
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                Text("Open", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
