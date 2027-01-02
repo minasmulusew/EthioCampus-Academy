@@ -6,24 +6,25 @@
   <title>EthioCampus Academy - Login & Register</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
-    .card { background: #1e293b; width: 100%; max-width: 400px; padding: 24px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); border: 1px solid #334155; }
-    h2 { text-align: center; color: #38bdf8; margin-bottom: 6px; }
-    p.sub { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 20px; background: #0f172a; padding: 4px; border-radius: 10px; }
-    .tab { flex: 1; padding: 10px; text-align: center; border-radius: 8px; cursor: pointer; font-weight: 600; color: #94a3b8; }
-    .tab.active { background: #0284c7; color: #fff; }
-    input, select { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; }
-    button { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #10b981; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+    body { margin: 0; background: #08172e; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+    .card { background: #122943; width: 100%; max-width: 400px; padding: 24px; border-radius: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.45); border: 1px solid #d7a83e55; }
+    .logo-box { width: 54px; height: 54px; border: 2px solid #e8b84d; border-radius: 14px; display: grid; place-items: center; color: #e8b84d; font-size: 22px; font-weight: 900; margin: 0 auto 10px; }
+    h2 { text-align: center; color: #e8b84d; margin: 0 0 6px; }
+    p.sub { text-align: center; color: #b7c2d2; font-size: 13px; margin-bottom: 20px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; background: #08172e; padding: 5px; border-radius: 10px; }
+    .tab { flex: 1; padding: 10px; text-align: center; border-radius: 8px; cursor: pointer; font-weight: 700; color: #94a3b8; font-size: 14px; }
+    .tab.active { background: #e8b84d; color: #08172e; }
+    input, select { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #29425e; background: #08172e; color: #fff; font-size: 15px; }
+    button { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #e8b84d; color: #08172e; font-size: 16px; font-weight: 800; cursor: pointer; }
     button:disabled { opacity: 0.6; }
     .msg { margin-top: 12px; text-align: center; font-size: 14px; color: #f87171; }
-    .back-link { display: block; text-align: center; margin-top: 16px; color: #38bdf8; text-decoration: none; font-size: 14px; }
   </style>
 </head>
 <body>
   <div class="card">
+    <div class="logo-box">ECE</div>
     <h2>EthioCampus Academy</h2>
-    <p class="sub">የኢትዮጵያ ዩኒቨርሲቲ እና የሁለተኛ ደረጃ ተማሪዎች መድረክ</p>
+    <p class="sub">ለመቀጠል በኢሜይልዎ ይግቡ ወይም ይመዝገቡ</p>
 
     <div class="tabs">
       <div class="tab active" id="tabLogin" onclick="switchTab('login')">Login (ግባ)</div>
@@ -34,7 +35,7 @@
     <form id="loginForm">
       <input type="email" id="loginEmail" placeholder="Email (ኢሜይል)" required />
       <input type="password" id="loginPass" placeholder="Password (የይለፍ ቃል)" required />
-      <button type="submit" id="loginBtn">Sign In</button>
+      <button type="submit" id="loginBtn">Sign In (ግባ)</button>
     </form>
 
     <!-- Register Form -->
@@ -54,11 +55,10 @@
       <input type="text" id="regDept" placeholder="Department (ለምሳሌ: ECE, Freshman, Natural)" required />
       <input type="email" id="regEmail" placeholder="Email (ኢሜይል)" required />
       <input type="password" id="regPass" placeholder="Password (ቢያንስ 6 ፊደል/ቁጥር)" minlength="6" required />
-      <button type="submit" id="regBtn">Create Account</button>
+      <button type="submit" id="regBtn">Create Account (ተመዝገብ)</button>
     </form>
 
     <div class="msg" id="statusMsg"></div>
-    <a href="index.html" class="back-link">← ወደ ዋናው ገጽ ተመለስ (Continue as Guest)</a>
   </div>
 
   <script type="module">
@@ -79,8 +79,11 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    // ቀድሞ የገባ ተማሪ ከሆነ በቀጥታ ወደ ዋናው ገጽ (index.html) ይወስደዋል
     onAuthStateChanged(auth, (user) => {
-      if (user) window.location.href = "dashboard.html";
+      if (user) {
+        window.location.replace("index.html");
+      }
     });
 
     window.switchTab = (mode) => {
@@ -106,7 +109,7 @@
       msg.textContent = "እየገባ ነው...";
       try {
         await signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value, document.getElementById('loginPass').value);
-        window.location.href = "dashboard.html";
+        window.location.replace("index.html");
       } catch (err) {
         msg.textContent = "ስህተት: ኢሜይል ወይም የይለፍ ቃል ተሳስቷል።";
         btn.disabled = false;
@@ -129,7 +132,7 @@
           role: "student",
           createdAt: new Date().toISOString()
         });
-        window.location.href = "dashboard.html";
+        window.location.replace("index.html");
       } catch (err) {
         msg.textContent = "ምዝገባው አልተሳካም: " + err.message;
         btn.disabled = false;
