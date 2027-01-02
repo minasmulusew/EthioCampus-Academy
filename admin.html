@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - EthioCampus Academy</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; }
+    .card { background: #1e293b; padding: 20px; border-radius: 14px; max-width: 500px; margin: 0 auto; border: 1px solid #334155; }
+    h2 { color: #38bdf8; margin-top: 0; }
+    input, select { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; }
+    button { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .msg { margin-top: 12px; text-align: center; font-weight: bold; color: #10b981; }
+    a { display: inline-block; margin-top: 16px; color: #94a3b8; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>⚙️ Admin Content Uploader</h2>
+    <p style="color:#94a3b8; font-size:14px;">አዲስ PDF መጽሐፍ፣ ኖት ወይም የዩቲዩብ ትምህርት ወደ ተማሪዎች ዳሽቦርድ ይጫኑ።</p>
+
+    <form id="uploadForm">
+      <input type="text" id="matTitle" placeholder="Course / Book Title (ለምሳሌ: Signals & Systems PDF)" required />
+      <select id="matCategory" required>
+        <option value="Electrical & Computer Eng">Electrical & Computer Eng</option>
+        <option value="Freshman Courses">Freshman Courses</option>
+        <option value="High School (Grade 9-12)">High School (Grade 9-12)</option>
+        <option value="Exit Exam Prep">Exit Exam Prep</option>
+      </select>
+      <select id="matType" required>
+        <option value="PDF Book / Note">PDF Book / Note</option>
+        <option value="Video Lesson">Video Lesson</option>
+        <option value="Past Exam Paper">Past Exam Paper</option>
+      </select>
+      <input type="url" id="matUrl" placeholder="Google Drive / YouTube Link (https://...)" required />
+      <button type="submit" id="saveBtn">Publish to App</button>
+    </form>
+
+    <div class="msg" id="adminMsg"></div>
+    <a href="dashboard.html">← ወደ Student Dashboard ተመለስ</a>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, onAuthStateChanged } from "https://gstatic.com";
+    import { getFirestore, doc, getDoc, collection, addDoc } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
+      authDomain: "ethiocampus-academy.firebaseapp.com",
+      projectId: "ethiocampus-academy",
+      storageBucket: "ethiocampus-academy.firebasestorage.app",
+      messagingSenderId: "379070492000",
+      appId: "1:379070492000:web:ba1989377a158181034205"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "login.html";
+        return;
+      }
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (!snap.exists() || snap.data().role !== "admin") {
+        alert("Access Denied: Admin only!");
+        window.location.href = "dashboard.html";
+      }
+    });
+
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      const msg = document.getElementById('adminMsg');
+      btn.disabled = true;
+      msg.textContent = "እየተጫነ ነው...";
+
+      try {
+        await addDoc(collection(db, "materials"), {
+          title: document.getElementById('matTitle').value,
+          category: document.getElementById('matCategory').value,
+          type: document.getElementById('matType').value,
+          url: document.getElementById('matUrl').value,
+          createdAt: new Date().toISOString()
+        });
+        msg.textContent = "✅ በተሳካ ሁኔታ ተጭኗል! ሁሉም ተማሪዎች አሁን ማየት ይችላሉ።";
+        document.getElementById('uploadForm').reset();
+      } catch (err) {
+        msg.style.color = "#ef4444";
+        msg.textContent = "ስህተት: " + err.message;
+      }
+      btn.disabled = false;
+    });
+  </script>
+</body>
+</html>
