@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EthioCampus Academy - Login & Register</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+    .card { background: #1e293b; width: 100%; max-width: 400px; padding: 24px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); border: 1px solid #334155; }
+    h2 { text-align: center; color: #38bdf8; margin-bottom: 6px; }
+    p.sub { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; background: #0f172a; padding: 4px; border-radius: 10px; }
+    .tab { flex: 1; padding: 10px; text-align: center; border-radius: 8px; cursor: pointer; font-weight: 600; color: #94a3b8; }
+    .tab.active { background: #0284c7; color: #fff; }
+    input, select { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; }
+    button { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #10b981; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+    button:disabled { opacity: 0.6; }
+    .msg { margin-top: 12px; text-align: center; font-size: 14px; color: #f87171; }
+    .back-link { display: block; text-align: center; margin-top: 16px; color: #38bdf8; text-decoration: none; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>EthioCampus Academy</h2>
+    <p class="sub">የኢትዮጵያ ዩኒቨርሲቲ እና የሁለተኛ ደረጃ ተማሪዎች መድረክ</p>
+
+    <div class="tabs">
+      <div class="tab active" id="tabLogin" onclick="switchTab('login')">Login (ግባ)</div>
+      <div class="tab" id="tabReg" onclick="switchTab('register')">Register (ተመዝገብ)</div>
+    </div>
+
+    <!-- Login Form -->
+    <form id="loginForm">
+      <input type="email" id="loginEmail" placeholder="Email (ኢሜይል)" required />
+      <input type="password" id="loginPass" placeholder="Password (የይለፍ ቃል)" required />
+      <button type="submit" id="loginBtn">Sign In</button>
+    </form>
+
+    <!-- Register Form -->
+    <form id="registerForm" style="display:none;">
+      <input type="text" id="regName" placeholder="Full Name (ሙሉ ስም)" required />
+      <select id="regUni" required>
+        <option value="">Select University / Level</option>
+        <option value="Debre Markos University">Debre Markos University</option>
+        <option value="Addis Ababa University">Addis Ababa University</option>
+        <option value="Bahir Dar University">Bahir Dar University</option>
+        <option value="Jimma University">Jimma University</option>
+        <option value="Hawassa University">Hawassa University</option>
+        <option value="Adama Science & Tech (ASTU)">Adama Science & Tech (ASTU)</option>
+        <option value="High School (Grade 9-12)">High School (Grade 9-12)</option>
+        <option value="Other Ethiopian University">Other Ethiopian University</option>
+      </select>
+      <input type="text" id="regDept" placeholder="Department (ለምሳሌ: ECE, Freshman, Natural)" required />
+      <input type="email" id="regEmail" placeholder="Email (ኢሜይል)" required />
+      <input type="password" id="regPass" placeholder="Password (ቢያንስ 6 ፊደል/ቁጥር)" minlength="6" required />
+      <button type="submit" id="regBtn">Create Account</button>
+    </form>
+
+    <div class="msg" id="statusMsg"></div>
+    <a href="index.html" class="back-link">← ወደ ዋናው ገጽ ተመለስ (Continue as Guest)</a>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from "https://gstatic.com";
+    import { getFirestore, doc, setDoc } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
+      authDomain: "ethiocampus-academy.firebaseapp.com",
+      projectId: "ethiocampus-academy",
+      storageBucket: "ethiocampus-academy.firebasestorage.app",
+      messagingSenderId: "379070492000",
+      appId: "1:379070492000:web:ba1989377a158181034205"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) window.location.href = "dashboard.html";
+    });
+
+    window.switchTab = (mode) => {
+      document.getElementById('statusMsg').textContent = '';
+      if (mode === 'login') {
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('registerForm').style.display = 'none';
+        document.getElementById('tabLogin').classList.add('active');
+        document.getElementById('tabReg').classList.remove('active');
+      } else {
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('registerForm').style.display = 'block';
+        document.getElementById('tabReg').classList.add('active');
+        document.getElementById('tabLogin').classList.remove('active');
+      }
+    };
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const msg = document.getElementById('statusMsg');
+      btn.disabled = true;
+      msg.textContent = "እየገባ ነው...";
+      try {
+        await signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value, document.getElementById('loginPass').value);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        msg.textContent = "ስህተት: ኢሜይል ወይም የይለፍ ቃል ተሳስቷል።";
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('regBtn');
+      const msg = document.getElementById('statusMsg');
+      btn.disabled = true;
+      msg.textContent = "አካውንት እየተፈጠረ ነው...";
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, document.getElementById('regEmail').value, document.getElementById('regPass').value);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          fullName: document.getElementById('regName').value,
+          university: document.getElementById('regUni').value,
+          department: document.getElementById('regDept').value,
+          email: document.getElementById('regEmail').value,
+          role: "student",
+          createdAt: new Date().toISOString()
+        });
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        msg.textContent = "ምዝገባው አልተሳካም: " + err.message;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
