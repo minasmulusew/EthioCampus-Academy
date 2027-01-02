@@ -1,4 +1,4 @@
-name: Build EthioCampus Academy APK
+name: Build EthioCampus Academy Release APK
 
 on:
   push:
@@ -23,34 +23,72 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Organize Android Project Structure
+      - name: Organize Android Project Structure & Icon
         run: |
           mkdir -p app/src/main/java/com/ethiocampus/academy
           mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/mipmap-xxxhdpi
+
+          # የሎጎ ምስሉን ወደ App Icon መቀየር (icon.png ካለ እሱን፣ ካልሆነ academy.jpg ይጠቀማል)
+          if [ -f "icon.png" ]; then
+            cp icon.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          elif [ -f "academy.jpg" ]; then
+            cp academy.jpg app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          fi
+
+          # AndroidManifest ላይ አይኮኑን ማገናኘት
+          sed -i 's/<application /<application android:icon="@mipmap\/ic_launcher" /' AndroidManifest.xml
 
           mv MainActivity.kt app/src/main/java/com/ethiocampus/academy/
           mv AndroidManifest.xml app/src/main/
-          mv build.gradle.kts app/build.gradle.kts
 
-          cat << 'EOF' >> app/build.gradle.kts
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
 
           android {
+              namespace = "com.ethiocampus.academy"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.ethiocampus.academy"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = 5
+                  versionName = "1.4"
+              }
+
+              signingConfigs {
+                  create("release") {
+                      storeFile = file("release.keystore")
+                      storePassword = "ethiocampus2025"
+                      keyAlias = "ethiocampus"
+                      keyPassword = "ethiocampus2025"
+                  }
+              }
+
+              buildTypes {
+                  getByName("release") {
+                      isMinifyEnabled = false
+                      signingConfig = signingConfigs.getByName("release")
+                  }
+              }
+
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
+
               kotlinOptions {
                   jvmTarget = "17"
               }
           }
           EOF
 
-          cat << 'EOF' > build.gradle.kts
-          plugins {
-              id("com.android.application") version "8.7.2" apply false
-              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-          }
-          EOF
+          # የፊርማ ቁልፍ (Keystore) መፍጠር
+          keytool -genkey -v -keystore app/release.keystore -alias ethiocampus -keyalg RSA -keysize 2048 -validity 10000 -storepass ethiocampus2025 -keypass ethiocampus2025 -dname "CN=EthioCampus Academy, OU=Education, O=EthioCampus, L=Addis Ababa, C=ET"
 
           find . -maxdepth 1 -type f \
             ! -name "settings.gradle.kts" \
@@ -66,11 +104,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Android APK
-        run: gradle assembleDebug
+      - name: Build Signed Release APK
+        run: gradle assembleRelease --console=plain
 
-      - name: Upload APK
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: EthioCampus-Academy-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: EthioCampus-Academy-Release-APK
+          path: app/build/outputs/apk/release/app-release.apk
