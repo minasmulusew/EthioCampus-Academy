@@ -13,10 +13,33 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Prepare Assets Automatically
+    - name: Fix Manifest and Prepare Assets
       run: |
         mkdir -p app/src/main/assets
         cp -f *.html *.json *.css *.js *.woff2 *.ttf *.png *.jpg app/src/main/assets/ 2>/dev/null || true
+        rm -f AndroidManifest.xml
+        python3 -c '
+        ns = "http://" + "https://android.com"
+        xml = f"""<?xml version="1.0" encoding="utf-8"?>
+        <manifest xmlns:android="{ns}">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application
+                android:allowBackup="true"
+                android:label="EthioCampus Academy"
+                android:supportsRtl="true"
+                android:theme="@android:style/Theme.Material.NoActionBar">
+                <activity
+                    android:name=".MainActivity"
+                    android:exported="true">
+                    <intent-filter>
+                        <action android:name="android.intent.action.MAIN" />
+                        <category android:name="android.intent.category.LAUNCHER" />
+                    </intent-filter>
+                </activity>
+            </application>
+        </manifest>"""
+        open("app/src/main/AndroidManifest.xml", "w").write(xml)
+        '
 
     - name: Set up JDK 17
       uses: actions/setup-java@v4
@@ -30,7 +53,7 @@ jobs:
         gradle-version: '8.7'
 
     - name: Build Debug APK
-      run: gradle assembleDebug --stacktrace
+      run: gradle assembleDebug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
