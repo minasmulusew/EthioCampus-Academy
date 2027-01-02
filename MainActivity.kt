@@ -58,13 +58,6 @@ class MainActivity : Activity() {
         filePathCallback = null
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
-   }
-        override fun onBackPressed() {
-        if (web.canGoBack()) {
-            web.goBack()
-        } else {
-            super.onBackPressed()
-        }
     }
 
 }
