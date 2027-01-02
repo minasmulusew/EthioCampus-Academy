@@ -23,16 +23,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Organize Android Project Structure & Firebase SDK
+      - name: Organize Android Project Structure & Icon
         run: |
           mkdir -p app/src/main/java/com/ethiocampus/academy
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/res/mipmap-xxxhdpi
-
-          # Firebase SDK ፋይሎችን በቀጥታ ማውረድ (ሊንክ እንዳይቆረጥ)
-          curl -sL "https://gstatic.com" -o app/src/main/assets/firebase-app-compat.js
-          curl -sL "https://gstatic.com" -o app/src/main/assets/firebase-auth-compat.js
-          curl -sL "https://gstatic.com" -o app/src/main/assets/firebase-firestore-compat.js
 
           # 1. አፑ ሲከፈት መጀመሪያ login.html እንዲከፍት ማድረግ
           sed -i 's/index.html/login.html/g' MainActivity.kt
@@ -40,21 +35,12 @@ jobs:
           # 2. የ Account ታብ ወደ dashboard.html እንዲወስድ ማድረግ
           sed -i "s/onclick=\"showPage('account')\"/onclick=\"location.href='dashboard.html'\"/g" index.html
 
-          # 3. ያለ Login index.html እንዳይከፈት መጠበቅ (በአካባቢያዊ Firebase ፋይሎች)
-          cat << 'EOF' > app/src/main/assets/auth-guard.js
-          if (!firebase.apps.length) {
-            firebase.initializeApp({
-              apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
-              authDomain: "https://firebaseapp.com",
-              projectId: "ethiocampus-academy"
-            });
-          }
-          firebase.auth().onAuthStateChanged((user) => {
-            if (!user) window.location.replace("login.html");
-          });
-          EOF
+          # 3. ያለ Login index.html እንዳይከፈት መጠበቅ (ቀላል localStorage check)
+          sed -i 's/<\/body>/<script>if(!localStorage.getItem("eca_user_token")){window.location.replace("login.html");}<\/script><\/body>/' index.html
 
-          sed -i 's/<\/body>/<script src="firebase-app-compat.js"><\/script><script src="firebase-auth-compat.js"><\/script><script src="auth-guard.js"><\/script><\/body>/' index.html
+          # 4. AndroidManifest ላይ የኢንተርኔት ፈቃድ መጨመር እና አይኮኑን ማገናኘት
+          sed -i 's/<manifest /<manifest xmlns:tools="http:\/\/https://android.com\/tools" /' AndroidManifest.xml
+          sed -i 's/<application /<uses-permission android:name="android.permission.INTERNET" \/><application android:icon="@mipmap\/ic_launcher" /' AndroidManifest.xml
 
           # logo.png ፋይልን ወደ App Icon መቀየር
           if [ -f "logo.png" ]; then
@@ -62,9 +48,6 @@ jobs:
           elif [ -f "academy.jpg" ]; then
             cp academy.jpg app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           fi
-
-          # AndroidManifest ላይ አይኮኑን ማገናኘት
-          sed -i 's/<application /<application android:icon="@mipmap\/ic_launcher" /' AndroidManifest.xml
 
           mv MainActivity.kt app/src/main/java/com/ethiocampus/academy/
           mv AndroidManifest.xml app/src/main/
