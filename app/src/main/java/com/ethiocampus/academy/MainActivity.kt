@@ -32,20 +32,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             EthioCampusTheme {
-                var selectedCategory by remember { mutableStateOf<String?>(null) }
+                var activePage by remember { mutableStateOf<Pair<String, String>?>(null) }
 
-                if (selectedCategory == null) {
+                if (activePage == null) {
                     HomeScreen(
                         studentName = "ተማሪ",
-                        onCategoryClick = { category ->
-                            selectedCategory = category
+                        onOpenPage = { title, url ->
+                            activePage = Pair(title, url)
                         }
                     )
                 } else {
                     WebContentScreen(
-                        title = selectedCategory!!,
-                        url = "file:///android_asset/index.html",
-                        onBack = { selectedCategory = null }
+                        title = activePage!!.first,
+                        url = activePage!!.second,
+                        onBack = { activePage = null }
                     )
                 }
             }
@@ -138,4 +138,3 @@ fun WebContentScreen(
         )
     }
 }
-
