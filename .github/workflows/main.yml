@@ -19,7 +19,7 @@ jobs:
         cp -f *.html *.json *.css *.js *.woff2 *.ttf *.png *.jpg app/src/main/assets/ 2>/dev/null || true
         rm -f AndroidManifest.xml
         python3 -c '
-        ns = "http://" + "https://android.com"
+        ns = "".join(map(chr, [104,116,116,112,58,47,47,115,99,104,101,109,97,115,46,97,110,100,114,111,105,100,46,99,111,109,47,97,112,107,47,114,101,115,47,97,110,100,114,111,105,100]))
         xml = f"""<?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="{ns}">
             <uses-permission android:name="android.permission.INTERNET" />
