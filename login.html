@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EthioCampus Academy - Login & Register</title>
-  <script src="firebase-app-compat.js"></script>
-  <script src="firebase-auth-compat.js"></script>
-  <script src="firebase-firestore-compat.js"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
     body { margin: 0; background: #08172e; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
@@ -65,26 +62,13 @@
   </div>
 
   <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
-      authDomain: "https://firebaseapp.com",
-      projectId: "ethiocampus-academy",
-      storageBucket: "ethiocampus-academy.firebasestorage.app",
-      messagingSenderId: "379070492000",
-      appId: "1:379070492000:web:ba1989377a158181034205"
-    };
+    const API_KEY = "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps";
+    const PROJECT_ID = "ethiocampus-academy";
 
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
+    // ቀድሞ የገባ ተጠቃሚ ከሆነ በቀጥታ ወደ index.html ይወስደዋል
+    if (localStorage.getItem("eca_user_token")) {
+      window.location.replace("index.html");
     }
-    const auth = firebase.auth();
-    const db = firebase.firestore();
-
-    auth.onAuthStateChanged((user) => {
-      if (user) {
-        window.location.replace("index.html");
-      }
-    });
 
     function switchTab(mode) {
       document.getElementById('statusMsg').textContent = '';
@@ -101,6 +85,7 @@
       }
     }
 
+    // Login Handler (Firebase REST API)
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('loginBtn');
@@ -108,11 +93,23 @@
       btn.disabled = true;
       msg.style.color = "#e8b84d";
       msg.textContent = "እየገባ ነው...";
+
       try {
-        await auth.signInWithEmailAndPassword(
-          document.getElementById('loginEmail').value.trim(),
-          document.getElementById('loginPass').value
-        );
+        const res = await fetch(`https://googleapis.com{API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: document.getElementById('loginEmail').value.trim(),
+            password: document.getElementById('loginPass').value,
+            returnSecureToken: true
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "Login failed");
+
+        localStorage.setItem("eca_user_token", data.idToken);
+        localStorage.setItem("eca_user_uid", data.localId);
+        localStorage.setItem("eca_user_email", data.email);
         window.location.replace("index.html");
       } catch (err) {
         msg.style.color = "#f87171";
@@ -121,6 +118,7 @@
       }
     });
 
+    // Register Handler (Firebase REST API)
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('regBtn');
@@ -128,19 +126,45 @@
       btn.disabled = true;
       msg.style.color = "#e8b84d";
       msg.textContent = "አካውንት እየተፈጠረ ነው...";
+
+      const fullName = document.getElementById('regName').value.trim();
+      const university = document.getElementById('regUni').value;
+      const department = document.getElementById('regDept').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPass').value;
+
       try {
-        const cred = await auth.createUserWithEmailAndPassword(
-          document.getElementById('regEmail').value.trim(),
-          document.getElementById('regPass').value
-        );
-        await db.collection("users").doc(cred.user.uid).set({
-          fullName: document.getElementById('regName').value.trim(),
-          university: document.getElementById('regUni').value,
-          department: document.getElementById('regDept').value.trim(),
-          email: document.getElementById('regEmail').value.trim(),
-          role: "student",
-          createdAt: new Date().toISOString()
+        // 1. Create Auth Account
+        const res = await fetch(`https://googleapis.com{API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, returnSecureToken: true })
         });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "Registration failed");
+
+        // 2. Save Student Profile to Firestore
+        await fetch(`https://googleapis.com{PROJECT_ID}/databases/(default)/documents/users?documentId=${data.localId}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${data.idToken}`
+          },
+          body: JSON.stringify({
+            fields: {
+              fullName: { stringValue: fullName },
+              university: { stringValue: university },
+              department: { stringValue: department },
+              email: { stringValue: email },
+              role: { stringValue: "student" }
+            }
+          })
+        });
+
+        localStorage.setItem("eca_user_token", data.idToken);
+        localStorage.setItem("eca_user_uid", data.localId);
+        localStorage.setItem("eca_user_email", email);
+        localStorage.setItem("eca_user_name", fullName);
         window.location.replace("index.html");
       } catch (err) {
         msg.style.color = "#f87171";
