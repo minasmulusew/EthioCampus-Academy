@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EthioCampus Academy - Login & Register</title>
+  <!-- Firebase Compat SDKs (ለ Android WebView 100% የሚሰራ) -->
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
     body { margin: 0; background: #08172e; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
@@ -17,7 +21,7 @@
     input, select { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #29425e; background: #08172e; color: #fff; font-size: 15px; }
     button { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #e8b84d; color: #08172e; font-size: 16px; font-weight: 800; cursor: pointer; }
     button:disabled { opacity: 0.6; }
-    .msg { margin-top: 12px; text-align: center; font-size: 14px; color: #f87171; }
+    .msg { margin-top: 12px; text-align: center; font-size: 14px; color: #f87171; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -61,11 +65,7 @@
     <div class="msg" id="statusMsg"></div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from "https://gstatic.com";
-    import { getFirestore, doc, setDoc } from "https://gstatic.com";
-
+  <script>
     const firebaseConfig = {
       apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
       authDomain: "https://firebaseapp.com",
@@ -75,17 +75,17 @@
       appId: "1:379070492000:web:ba1989377a158181034205"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
 
-    onAuthStateChanged(auth, (user) => {
+    auth.onAuthStateChanged((user) => {
       if (user) {
         window.location.replace("index.html");
       }
     });
 
-    window.switchTab = (mode) => {
+    function switchTab(mode) {
       document.getElementById('statusMsg').textContent = '';
       if (mode === 'login') {
         document.getElementById('loginForm').style.display = 'block';
@@ -98,18 +98,23 @@
         document.getElementById('tabReg').classList.add('active');
         document.getElementById('tabLogin').classList.remove('active');
       }
-    };
+    }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('loginBtn');
       const msg = document.getElementById('statusMsg');
       btn.disabled = true;
+      msg.style.color = "#e8b84d";
       msg.textContent = "እየገባ ነው...";
       try {
-        await signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value, document.getElementById('loginPass').value);
+        await auth.signInWithEmailAndPassword(
+          document.getElementById('loginEmail').value.trim(),
+          document.getElementById('loginPass').value
+        );
         window.location.replace("index.html");
       } catch (err) {
+        msg.style.color = "#f87171";
         msg.textContent = "ስህተት: " + err.message;
         btn.disabled = false;
       }
@@ -120,19 +125,24 @@
       const btn = document.getElementById('regBtn');
       const msg = document.getElementById('statusMsg');
       btn.disabled = true;
+      msg.style.color = "#e8b84d";
       msg.textContent = "አካውንት እየተፈጠረ ነው...";
       try {
-        const cred = await createUserWithEmailAndPassword(auth, document.getElementById('regEmail').value, document.getElementById('regPass').value);
-        await setDoc(doc(db, "users", cred.user.uid), {
-          fullName: document.getElementById('regName').value,
+        const cred = await auth.createUserWithEmailAndPassword(
+          document.getElementById('regEmail').value.trim(),
+          document.getElementById('regPass').value
+        );
+        await db.collection("users").doc(cred.user.uid).set({
+          fullName: document.getElementById('regName').value.trim(),
           university: document.getElementById('regUni').value,
-          department: document.getElementById('regDept').value,
-          email: document.getElementById('regEmail').value,
+          department: document.getElementById('regDept').value.trim(),
+          email: document.getElementById('regEmail').value.trim(),
           role: "student",
           createdAt: new Date().toISOString()
         });
         window.location.replace("index.html");
       } catch (err) {
+        msg.style.color = "#f87171";
         msg.textContent = "ምዝገባው አልተሳካም: " + err.message;
         btn.disabled = false;
       }
