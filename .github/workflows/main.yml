@@ -39,8 +39,7 @@ jobs:
           sed -i 's/<\/body>/<script>if(!localStorage.getItem("eca_user_token")){window.location.replace("login.html");}<\/script><\/body>/' index.html
 
           # 4. AndroidManifest ላይ የኢንተርኔት ፈቃድ መጨመር እና አይኮኑን ማገናኘት
-          sed -i 's/<manifest /<manifest xmlns:tools="http:\/\/https://android.com\/tools" /' AndroidManifest.xml
-          sed -i 's/<application /<uses-permission android:name="android.permission.INTERNET" \/><application android:icon="@mipmap\/ic_launcher" /' AndroidManifest.xml
+          sed -i 's|<application |<uses-permission android:name="android.permission.INTERNET" /><application android:icon="@mipmap/ic_launcher" |' AndroidManifest.xml
 
           # logo.png ፋይልን ወደ App Icon መቀየር
           if [ -f "logo.png" ]; then
