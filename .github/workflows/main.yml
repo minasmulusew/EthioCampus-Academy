@@ -1,132 +1,35 @@
-name: Build EthioCampus Academy Release APK
+name: Build EthioCampus APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [ "main", "master" ]
   workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v4
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
 
-      - name: Organize Android Project Structure & Icon
-        run: |
-          mkdir -p app/src/main/java/com/ethiocampus/academy
-          mkdir -p app/src/main/assets
-          mkdir -p app/src/main/res/mipmap-xxxhdpi
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
 
-          # 1. አፑ ሲከፈት መጀመሪያ login.html እንዲከፍት ማድረግ
-          sed -i 's/index.html/login.html/g' MainActivity.kt
+    - name: Grant execute permission for gradlew
+      run: chmod +x gradlew
 
-          # 2. የ Account ታብ ወደ dashboard.html እንዲወስድ ማድረግ
-          sed -i "s/onclick=\"showPage('account')\"/onclick=\"location.href='dashboard.html'\"/g" index.html
+    - name: Build Debug APK
+      run: ./gradlew assembleDebug
 
-          # 3. ያለ Login index.html እንዳይከፈት መጠበቅ (ቀላል localStorage check)
-          sed -i 's/<\/body>/<script>if(!localStorage.getItem("eca_user_token")){window.location.replace("login.html");}<\/script><\/body>/' index.html
-
-          # 4. AndroidManifest ላይ የኢንተርኔት ፈቃድ መጨመር እና አይኮኑን ማገናኘት
-          sed -i 's|<application |<uses-permission android:name="android.permission.INTERNET" /><application android:icon="@mipmap/ic_launcher" |' AndroidManifest.xml
-
-          # logo.png ፋይልን ወደ App Icon መቀየር
-          if [ -f "logo.png" ]; then
-            cp logo.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          elif [ -f "academy.jpg" ]; then
-            cp academy.jpg app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          fi
-
-          mv MainActivity.kt app/src/main/java/com/ethiocampus/academy/
-          mv AndroidManifest.xml app/src/main/
-
-          # የዋናው ፕሮጀክት build.gradle.kts መፍጠር
-          cat << 'EOF' > build.gradle.kts
-          plugins {
-              id("com.android.application") version "8.7.3" apply false
-              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-          }
-          EOF
-
-          # የ app/build.gradle.kts ፋይል መፍጠር
-          cat << 'EOF' > app/build.gradle.kts
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-          }
-
-          android {
-              namespace = "com.ethiocampus.academy"
-              compileSdk = 35
-
-              defaultConfig {
-                  applicationId = "com.ethiocampus.academy"
-                  minSdk = 23
-                  targetSdk = 35
-                  versionCode = 5
-                  versionName = "1.4"
-              }
-
-              signingConfigs {
-                  create("release") {
-                      storeFile = file("release.keystore")
-                      storePassword = "ethiocampus2025"
-                      keyAlias = "ethiocampus"
-                      keyPassword = "ethiocampus2025"
-                  }
-              }
-
-              buildTypes {
-                  getByName("release") {
-                      isMinifyEnabled = false
-                      signingConfig = signingConfigs.getByName("release")
-                  }
-              }
-
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          }
-          EOF
-
-          # የፊርማ ቁልፍ (Keystore) መፍጠር
-          keytool -genkey -v -keystore app/release.keystore -alias ethiocampus -keyalg RSA -keysize 2048 -validity 10000 -storepass ethiocampus2025 -keypass ethiocampus2025 -dname "CN=EthioCampus Academy, OU=Education, O=EthioCampus, L=Addis Ababa, C=ET"
-
-          find . -maxdepth 1 -type f \
-            ! -name "settings.gradle.kts" \
-            ! -name "build.gradle.kts" \
-            ! -name "gradle.properties" \
-            ! -name "README*" \
-            ! -name "*.yml" \
-            ! -name "*.prof*" \
-            -exec mv {} app/src/main/assets/ \;
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Build Signed Release APK
-        run: gradle assembleRelease --console=plain
-
-      - name: Upload Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: EthioCampus-Academy-Release-APK
-          path: app/build/outputs/apk/release/app-release.apk
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: EthioCampus-Academy-Debug
+        path: app/build/outputs/apk/debug/app-debug.apk
