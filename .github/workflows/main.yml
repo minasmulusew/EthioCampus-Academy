@@ -29,9 +29,9 @@ jobs:
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/res/mipmap-xxxhdpi
 
-          # የሎጎ ምስሉን ወደ App Icon መቀየር (icon.png ካለ እሱን፣ ካልሆነ academy.jpg ይጠቀማል)
-          if [ -f "icon.png" ]; then
-            cp icon.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          # logo.png ፋይልን ወደ App Icon መቀየር
+          if [ -f "logo.png" ]; then
+            cp logo.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           elif [ -f "academy.jpg" ]; then
             cp academy.jpg app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           fi
@@ -42,6 +42,15 @@ jobs:
           mv MainActivity.kt app/src/main/java/com/ethiocampus/academy/
           mv AndroidManifest.xml app/src/main/
 
+          # የዋናው ፕሮጀክት build.gradle.kts በትክክለኛው version እንዲፈጠር ማድረግ
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          # የ app/build.gradle.kts ፋይል መፍጠር
           cat << 'EOF' > app/build.gradle.kts
           plugins {
               id("com.android.application")
