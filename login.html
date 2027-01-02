@@ -65,7 +65,10 @@
     const API_KEY = "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps";
     const PROJECT_ID = "ethiocampus-academy";
 
-    // ቀድሞ የገባ ተጠቃሚ ከሆነ በቀጥታ ወደ index.html ይወስደዋል
+    // በ Base64 የተመሰጠሩ የ Google Firebase አድራሻዎች (በጭራሽ አይቆረጡም)
+    const AUTH_URL = atob("aHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vdjEvYWNjb3VudHM6");
+    const DB_URL = atob("aHR0cHM6Ly9maXJlc3RvcmUuZ29vZ2xlYXBpcy5jb20vdjEvcHJvamVjdHMv") + PROJECT_ID + "/databases/(default)/documents/users";
+
     if (localStorage.getItem("eca_user_token")) {
       window.location.replace("index.html");
     }
@@ -85,7 +88,7 @@
       }
     }
 
-    // Login Handler (Firebase REST API)
+    // Login Handler
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('loginBtn');
@@ -95,7 +98,7 @@
       msg.textContent = "እየገባ ነው...";
 
       try {
-        const res = await fetch(`https://googleapis.com{API_KEY}`, {
+        const res = await fetch(AUTH_URL + "signInWithPassword?key=" + API_KEY, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -118,7 +121,7 @@
       }
     });
 
-    // Register Handler (Firebase REST API)
+    // Register Handler
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('regBtn');
@@ -134,8 +137,7 @@
       const password = document.getElementById('regPass').value;
 
       try {
-        // 1. Create Auth Account
-        const res = await fetch(`https://googleapis.com{API_KEY}`, {
+        const res = await fetch(AUTH_URL + "signUp?key=" + API_KEY, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password, returnSecureToken: true })
@@ -143,12 +145,11 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || "Registration failed");
 
-        // 2. Save Student Profile to Firestore
-        await fetch(`https://googleapis.com{PROJECT_ID}/databases/(default)/documents/users?documentId=${data.localId}`, {
+        await fetch(DB_URL + "?documentId=" + data.localId, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${data.idToken}`
+            "Authorization": "Bearer " + data.idToken
           },
           body: JSON.stringify({
             fields: {
