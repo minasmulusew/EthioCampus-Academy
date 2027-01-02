@@ -29,6 +29,32 @@ jobs:
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/res/mipmap-xxxhdpi
 
+          # 1. አፑ ሲከፈት መጀመሪያ login.html እንዲከፍት ማድረግ
+          sed -i 's/index.html/login.html/g' MainActivity.kt
+
+          # 2. የ Account ታብ ወደ dashboard.html እንዲወስድ ማድረግ
+          sed -i "s/onclick=\"showPage('account')\"/onclick=\"location.href='dashboard.html'\"/g" index.html
+
+          # 3. ያለ Login index.html እንዳይከፈት መጠበቅ
+          cat << 'EOF' > auth-guard.js
+          import { initializeApp } from "https://gstatic.com";
+          import { getAuth, onAuthStateChanged } from "https://gstatic.com";
+
+          const app = initializeApp({
+            apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
+            authDomain: "https://firebaseapp.com",
+            projectId: "ethiocampus-academy"
+          });
+
+          onAuthStateChanged(getAuth(app), (user) => {
+            if (!user) {
+              window.location.replace("login.html");
+            }
+          });
+          EOF
+
+          sed -i 's/<\/body>/<script type="module" src="auth-guard.js"><\/script><\/body>/' index.html
+
           # logo.png ፋይልን ወደ App Icon መቀየር
           if [ -f "logo.png" ]; then
             cp logo.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
@@ -42,7 +68,7 @@ jobs:
           mv MainActivity.kt app/src/main/java/com/ethiocampus/academy/
           mv AndroidManifest.xml app/src/main/
 
-          # የዋናው ፕሮጀክት build.gradle.kts በትክክለኛው version እንዲፈጠር ማድረግ
+          # የዋናው ፕሮጀክት build.gradle.kts መፍጠር
           cat << 'EOF' > build.gradle.kts
           plugins {
               id("com.android.application") version "8.7.3" apply false
