@@ -35,7 +35,7 @@ jobs:
           # 2. የ Account ታብ ወደ dashboard.html እንዲወስድ ማድረግ
           sed -i "s/onclick=\"showPage('account')\"/onclick=\"location.href='dashboard.html'\"/g" index.html
 
-          # 3. ያለ Login index.html እንዳይከፈት መጠበቅ
+          # 3. ያለ Login index.html እንዳይከፈት መጠበቅ (በተሟላ Firebase URL)
           cat << 'EOF' > auth-guard.js
           import { initializeApp } from "https://gstatic.com";
           import { getAuth, onAuthStateChanged } from "https://gstatic.com";
@@ -43,7 +43,10 @@ jobs:
           const app = initializeApp({
             apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
             authDomain: "https://firebaseapp.com",
-            projectId: "ethiocampus-academy"
+            projectId: "ethiocampus-academy",
+            storageBucket: "ethiocampus-academy.firebasestorage.app",
+            messagingSenderId: "379070492000",
+            appId: "1:379070492000:web:ba1989377a158181034205"
           });
 
           onAuthStateChanged(getAuth(app), (user) => {
