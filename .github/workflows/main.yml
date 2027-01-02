@@ -23,11 +23,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Organize Android Project Structure & Icon
+      - name: Organize Android Project Structure & Firebase SDK
         run: |
           mkdir -p app/src/main/java/com/ethiocampus/academy
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/res/mipmap-xxxhdpi
+
+          # Firebase SDK ፋይሎችን በቀጥታ ማውረድ (ሊንክ እንዳይቆረጥ)
+          curl -sL "https://gstatic.com" -o app/src/main/assets/firebase-app-compat.js
+          curl -sL "https://gstatic.com" -o app/src/main/assets/firebase-auth-compat.js
+          curl -sL "https://gstatic.com" -o app/src/main/assets/firebase-firestore-compat.js
 
           # 1. አፑ ሲከፈት መጀመሪያ login.html እንዲከፍት ማድረግ
           sed -i 's/index.html/login.html/g' MainActivity.kt
@@ -35,31 +40,21 @@ jobs:
           # 2. የ Account ታብ ወደ dashboard.html እንዲወስድ ማድረግ
           sed -i "s/onclick=\"showPage('account')\"/onclick=\"location.href='dashboard.html'\"/g" index.html
 
-          # 3. ያለ Login index.html እንዳይከፈት መጠበቅ (Compat SDK)
-          cat << 'EOF' > auth-guard.js
-          const s1 = document.createElement('script');
-          s1.src = 'https://gstatic.com';
-          s1.onload = () => {
-            const s2 = document.createElement('script');
-            s2.src = 'https://gstatic.com';
-            s2.onload = () => {
-              if (!firebase.apps.length) {
-                firebase.initializeApp({
-                  apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
-                  authDomain: "https://firebaseapp.com",
-                  projectId: "ethiocampus-academy"
-                });
-              }
-              firebase.auth().onAuthStateChanged((user) => {
-                if (!user) window.location.replace("login.html");
-              });
-            };
-            document.head.appendChild(s2);
-          };
-          document.head.appendChild(s1);
+          # 3. ያለ Login index.html እንዳይከፈት መጠበቅ (በአካባቢያዊ Firebase ፋይሎች)
+          cat << 'EOF' > app/src/main/assets/auth-guard.js
+          if (!firebase.apps.length) {
+            firebase.initializeApp({
+              apiKey: "AIzaSyA8O6wEVdn93yk0EyMEwkcDa7vEg4VT6Ps",
+              authDomain: "https://firebaseapp.com",
+              projectId: "ethiocampus-academy"
+            });
+          }
+          firebase.auth().onAuthStateChanged((user) => {
+            if (!user) window.location.replace("login.html");
+          });
           EOF
 
-          sed -i 's/<\/body>/<script src="auth-guard.js"><\/script><\/body>/' index.html
+          sed -i 's/<\/body>/<script src="firebase-app-compat.js"><\/script><script src="firebase-auth-compat.js"><\/script><script src="auth-guard.js"><\/script><\/body>/' index.html
 
           # logo.png ፋይልን ወደ App Icon መቀየር
           if [ -f "logo.png" ]; then
