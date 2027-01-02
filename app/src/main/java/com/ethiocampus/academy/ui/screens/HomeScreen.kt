@@ -201,6 +201,7 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .padding(16.dp),
  verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text("Practice & Games Studio", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
